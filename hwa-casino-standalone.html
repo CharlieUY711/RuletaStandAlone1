@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>HWA Casino — Acceso VIP</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Montserrat:wght@200;300;400;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:#0A0A0A;font-family:'Montserrat',sans-serif;color:#fff;overflow-x:hidden;}
+#app{min-height:100dvh;max-width:480px;margin:0 auto;}
+
+/* ─── SCREENS ─── */
+.screen{min-height:100dvh;display:flex;flex-direction:column;}
+.hidden{display:none!important;}
+
+/* ─── AUTH ─── */
+#auth-screen{align-items:center;justify-content:flex-start;padding:0 0 40px;background:#0A0A0A;}
+
+.auth-top{width:100%;display:flex;flex-direction:column;align-items:center;padding:48px 24px 32px;border-bottom:1px solid rgba(212,175,55,.12);}
+
+/* Logo SVG HWA */
+.hwa-logo{width:90px;height:90px;margin-bottom:14px;}
+
+.hwa-wordmark{font-family:'Montserrat',sans-serif;font-size:.85rem;font-weight:700;letter-spacing:.55em;color:#D4AF37;margin-bottom:6px;}
+.hwa-tagline{font-size:.38rem;letter-spacing:.45em;color:rgba(212,175,55,.4);text-transform:uppercase;}
+
+/* Panels */
+.auth-body{width:100%;padding:0 24px;margin-top:28px;display:flex;flex-direction:column;gap:12px;}
+
+.panel-title{font-size:.42rem;letter-spacing:.35em;color:rgba(255,255,255,.25);text-transform:uppercase;text-align:center;margin-bottom:4px;}
+
+/* VIP Code Input */
+.code-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;}
+.code-slots{display:flex;align-items:center;gap:3px;}
+.slot{width:22px;height:30px;border-bottom:1.5px solid rgba(212,175,55,.25);display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font-size:.7rem;font-weight:700;color:rgba(255,255,255,.8);transition:border-color .2s;}
+.slot.dash{width:8px;border:none;color:rgba(212,175,55,.3);font-size:.9rem;padding-bottom:0;align-items:center;}
+.slot.fixed{color:rgba(212,175,55,.7);}
+.slot.active{border-color:#D4AF37;}
+.slot.filled{border-color:rgba(212,175,55,.5);color:#fff;}
+.slot.success{border-color:#D4AF37;color:#D4AF37;}
+.slot.error{border-color:#e05252;color:#e05252;}
+.slot-hidden{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;}
+
+/* Bonus badge */
+#bonus-badge{background:linear-gradient(135deg,rgba(212,175,55,.15),rgba(212,175,55,.05));border:1px solid rgba(212,175,55,.4);border-radius:6px;padding:14px 18px;text-align:center;width:100%;}
+.bonus-icon{font-size:1.4rem;margin-bottom:6px;}
+.bonus-title{font-size:.5rem;letter-spacing:.25em;color:rgba(212,175,55,.6);text-transform:uppercase;margin-bottom:4px;}
+.bonus-value{font-family:'Cormorant Garamond',serif;font-size:1.8rem;color:#D4AF37;font-weight:700;letter-spacing:.05em;margin-bottom:4px;}
+.bonus-desc{font-size:.5rem;color:rgba(255,255,255,.5);letter-spacing:.1em;}
+
+.code-status{font-size:.48rem;letter-spacing:.2em;height:14px;text-align:center;}
+
+/* Buttons */
+.btn-gold{width:100%;padding:15px;background:#D4AF37;border:none;border-radius:3px;font-family:'Montserrat',sans-serif;font-size:.55rem;font-weight:700;letter-spacing:.3em;color:#0A0A0A;cursor:pointer;transition:opacity .2s;text-transform:uppercase;}
+.btn-gold:active{opacity:.85;}
+.btn-ghost{width:100%;padding:13px;background:transparent;border:1px solid rgba(212,175,55,.2);border-radius:3px;font-family:'Montserrat',sans-serif;font-size:.5rem;font-weight:600;letter-spacing:.2em;color:rgba(212,175,55,.6);cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.btn-ghost:active{border-color:rgba(212,175,55,.5);color:#D4AF37;}
+
+/* Divider */
+.divider{display:flex;align-items:center;gap:10px;}
+.divider-line{flex:1;height:1px;background:rgba(212,175,55,.1);}
+.divider span{font-size:.4rem;letter-spacing:.2em;color:rgba(255,255,255,.2);}
+
+/* Form */
+.form-input{width:100%;background:#0d0d0d;border:none;border-bottom:1px solid rgba(212,175,55,.2);padding:12px 0;font-size:14px;color:#fff;font-family:'Montserrat',sans-serif;outline:none;transition:border-color .2s;}
+.form-input:focus{border-color:rgba(212,175,55,.5);}
+.form-input::placeholder{color:rgba(255,255,255,.2);font-size:.55rem;letter-spacing:.1em;}
+.form-err{font-size:.48rem;color:#e05252;letter-spacing:.05em;min-height:14px;}
+
+/* Share */
+.share-row{display:flex;gap:10px;}
+.share-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:4px;font-size:.48rem;font-weight:700;letter-spacing:.12em;cursor:pointer;border:none;transition:all .2s;text-transform:uppercase;}
+.share-btn:active{transform:scale(.97);}
+
+/* ─── LOBBY ─── */
+#lobby-screen{background:#0A0A0A;padding-bottom:40px;}
+.lobby-header{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(212,175,55,.08);}
+.lobby-logo{font-family:'Cormorant Garamond',serif;font-size:1.1rem;color:#D4AF37;font-style:italic;}
+.lobby-bal{font-size:.6rem;color:#D4AF37;font-weight:700;}
+.table-card{background:linear-gradient(160deg,#1a0800 0%,#0a0a0a 100%);border:1px solid rgba(212,175,55,.08);border-radius:6px;margin:0 20px 14px;cursor:pointer;transition:transform .2s;}
+.table-card.vip{border-color:rgba(212,175,55,.22);}
+.table-card:active{transform:scale(.99);}
+
+/* ─── GAME ─── */
+#game-screen{background:#0A0A0A;overflow:hidden;}
+.game-hdr{padding:9px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(212,175,55,.07);flex-shrink:0;}
+.back-btn{background:none;border:none;color:rgba(255,255,255,.35);cursor:pointer;font-size:.55rem;letter-spacing:.2em;font-family:'Montserrat',sans-serif;}
+.g-bal{font-size:.6rem;color:#D4AF37;font-weight:700;}
+.wheel-area{display:flex;align-items:center;justify-content:center;padding:6px 0 2px;flex-shrink:0;gap:12px;}
+.wheel-box{position:relative;width:150px;height:150px;flex-shrink:0;}
+.wheel-ptr{position:absolute;top:-5px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:10px solid #D4AF37;z-index:10;}
+.wheel-svg{width:150px;height:150px;border-radius:50%;border:2px solid rgba(212,175,55,.25);}
+.timer-row{display:flex;align-items:center;gap:8px;padding:3px 14px 4px;flex-shrink:0;}
+.t-bar-wrap{flex:1;height:2px;background:rgba(255,255,255,.07);border-radius:2px;}
+.t-bar{height:100%;border-radius:2px;transition:width .9s linear;}
+.t-label{font-size:.42rem;letter-spacing:.15em;color:rgba(255,255,255,.3);white-space:nowrap;}
+.chips-row{display:flex;gap:5px;padding:3px 14px;overflow-x:auto;flex-shrink:0;}
+.chips-row::-webkit-scrollbar{display:none;}
+.chip-btn{width:36px;height:36px;border-radius:50%;border:2px solid #b8941f;background:#D4AF37;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:transform .15s;}
+.chip-btn.sel{transform:scale(1.15);box-shadow:0 0 8px rgba(212,175,55,.5);}
+.chip-btn:active{transform:scale(.93);}
+.felt-wrap{flex:1;padding:0 8px;min-height:0;overflow:hidden;}
+.felt-inner{width:100%;height:100%;min-height:155px;display:grid;grid-template-columns:26px 1fr 22px;gap:2px;padding:2px 0;}
+.num-grid{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(3,1fr);gap:2px;height:100%;}
+.nc{border-radius:2px;display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:24px;}
+.nc.lk{pointer-events:none;cursor:default;}
+.nc span{font-size:.44rem;font-weight:600;}
+.ext{border-radius:2px;height:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.36rem;font-weight:600;letter-spacing:.06em;}
+.ext.lk{pointer-events:none;}
+.col-c{border-radius:2px;flex:1;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.col-c.lk{pointer-events:none;}
+.act-bar{display:flex;gap:5px;padding:5px 14px 8px;flex-shrink:0;}
+.act-btn{flex:1;padding:10px 3px;border-radius:3px;font-family:'Montserrat',sans-serif;font-size:.4rem;font-weight:700;letter-spacing:.1em;cursor:pointer;transition:transform .15s;text-transform:uppercase;}
+.act-btn:active{transform:scale(.96);}
+.a-gold{background:#D4AF37;border:none;color:#000;}
+.a-gold:disabled{background:rgba(212,175,55,.15);color:rgba(212,175,55,.3);cursor:default;}
+.a-out{background:transparent;border:1px solid rgba(212,175,55,.25);color:rgba(212,175,55,.6);}
+.hist-strip{padding:3px 14px 6px;flex-shrink:0;}
+.hist-inner{display:flex;gap:3px;overflow-x:auto;}
+.hist-inner::-webkit-scrollbar{display:none;}
+.nbadge{width:18px;height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:.35rem;font-weight:700;flex-shrink:0;border:1px solid rgba(255,255,255,.08);}
+
+/* ─── RESULT OVERLAY ─── */
+#result-ov{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:200;}
+.res-card{background:#111;border:1px solid #D4AF37;border-radius:8px;padding:28px 22px;text-align:center;max-width:270px;width:90%;}
+.res-num{font-family:'Cormorant Garamond',serif;font-size:5rem;font-weight:700;line-height:1;}
+.res-close{margin-top:18px;padding:11px 28px;background:#D4AF37;border:none;border-radius:3px;font-family:'Montserrat',sans-serif;font-weight:700;font-size:.5rem;letter-spacing:.2em;cursor:pointer;color:#000;}
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeUp .4s ease forwards;}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:.8}}
+.pulse{animation:pulse 1.5s infinite;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ══════════════════ AUTH SCREEN ══════════════════ -->
+<div id="auth-screen" class="screen">
+
+  <!-- Logo top -->
+  <div class="auth-top">
+    <!-- Logo HWA — loto dorada SVG inline -->
+    <svg class="hwa-logo" viewBox="0 0 200 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Globe base -->
+      <circle cx="100" cy="105" r="42" fill="none" stroke="#D4AF37" stroke-width="3"/>
+      <ellipse cx="100" cy="105" rx="22" ry="42" fill="none" stroke="#D4AF37" stroke-width="2"/>
+      <line x1="58" y1="105" x2="142" y2="105" stroke="#D4AF37" stroke-width="2"/>
+      <line x1="62" y1="86" x2="138" y2="86" stroke="#D4AF37" stroke-width="1.5"/>
+      <line x1="62" y1="124" x2="138" y2="124" stroke="#D4AF37" stroke-width="1.5"/>
+      <!-- Lotus petals -->
+      <path d="M100 68 C100 68 85 50 78 35 C90 42 100 55 100 68Z" fill="#D4AF37"/>
+      <path d="M100 68 C100 68 115 50 122 35 C110 42 100 55 100 68Z" fill="#D4AF37"/>
+      <path d="M100 68 C100 68 70 52 58 40 C68 50 88 60 100 68Z" fill="#D4AF37" opacity=".8"/>
+      <path d="M100 68 C100 68 130 52 142 40 C132 50 112 60 100 68Z" fill="#D4AF37" opacity=".8"/>
+      <path d="M100 68 C100 68 58 58 44 50 C56 56 84 64 100 68Z" fill="#D4AF37" opacity=".55"/>
+      <path d="M100 68 C100 68 142 58 156 50 C144 56 116 64 100 68Z" fill="#D4AF37" opacity=".55"/>
+      <!-- Lotus center -->
+      <ellipse cx="100" cy="68" rx="10" ry="7" fill="#D4AF37"/>
+    </svg>
+    <div class="hwa-wordmark">HWA CASINO</div>
+    <div class="hwa-tagline">Private Members Only</div>
+  </div>
+
+  <!-- ── Panel: CÓDIGO VIP ── -->
+  <div class="auth-body" id="panel-code">
+    <div class="panel-title">VIP Code</div>
+
+    <div class="code-wrap">
+      <div class="code-slots" id="code-slots-row"></div>
+      <input id="slot-hidden" class="slot-hidden" type="text" maxlength="1"
+        autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"
+        inputmode="text"/>
+      <div id="code-status" class="code-status"></div>
+    </div>
+
+    <!-- Bonus badge (oculto hasta que código sea válido) -->
+    <div id="bonus-badge" class="hidden fade-up">
+      <div class="bonus-icon">🎁</div>
+      <div class="bonus-title">Tu bono exclusivo</div>
+      <div class="bonus-value" id="bonus-value-text">—</div>
+      <div class="bonus-desc" id="bonus-desc-text"></div>
+    </div>
+
+    <button class="btn-gold" onclick="validateCode()">VERIFICAR CÓDIGO</button>
+
+    <div class="divider"><div class="divider-line"></div><span>O</span><div class="divider-line"></div></div>
+
+    <button class="btn-ghost" onclick="showPanel('login')">YA TENGO CUENTA — LOGIN</button>
+  </div>
+
+  <!-- ── Panel: REGISTRO ── -->
+  <div class="auth-body hidden" id="panel-register">
+    <div class="panel-title">Crear Cuenta</div>
+
+    <!-- Bonus recordatorio -->
+    <div id="reg-bonus-reminder" class="hidden" style="background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.25);border-radius:4px;padding:10px 14px;text-align:center;">
+      <div style="font-size:.42rem;letter-spacing:.2em;color:rgba(212,175,55,.5);text-transform:uppercase;margin-bottom:3px;">Tu bono activo</div>
+      <div style="font-size:.85rem;font-weight:700;color:#D4AF37;" id="reg-bonus-label"></div>
+    </div>
+
+    <div id="reg-err" class="form-err"></div>
+    <input id="reg-email" class="form-input" type="email" placeholder="EMAIL" autocomplete="email"/>
+    <div style="height:8px;"></div>
+    <input id="reg-pass" class="form-input" type="password" placeholder="CONTRASEÑA (MÍN. 6)" autocomplete="new-password"/>
+    <div style="height:8px;"></div>
+    <input id="reg-confirm" class="form-input" type="password" placeholder="CONFIRMAR CONTRASEÑA" autocomplete="new-password"/>
+    <div style="height:12px;"></div>
+    <button class="btn-gold" onclick="doRegister()" id="reg-btn">CREAR CUENTA Y JUGAR</button>
+    <button class="btn-ghost" onclick="showPanel('login')">YA TENGO CUENTA</button>
+  </div>
+
+  <!-- ── Panel: LOGIN ── -->
+  <div class="auth-body hidden" id="panel-login">
+    <div class="panel-title">Iniciar Sesión</div>
+    <div id="login-err" class="form-err"></div>
+    <input id="login-email" class="form-input" type="email" placeholder="EMAIL" autocomplete="email"/>
+    <div style="height:8px;"></div>
+    <input id="login-pass" class="form-input" type="password" placeholder="CONTRASEÑA" autocomplete="current-password"/>
+    <div style="height:12px;"></div>
+    <button class="btn-gold" onclick="doLogin()">ENTRAR</button>
+    <button class="btn-ghost" onclick="showPanel('code')">TENGO CÓDIGO VIP</button>
+  </div>
+
+</div><!-- /auth-screen -->
+
+
+<!-- ══════════════════ LOBBY SCREEN ══════════════════ -->
+<div id="lobby-screen" class="screen hidden">
+  <div class="lobby-header">
+    <button onclick="doLogout()" style="background:none;border:none;color:rgba(255,255,255,.3);cursor:pointer;font-size:.55rem;letter-spacing:.18em;font-family:'Montserrat',sans-serif;">SALIR</button>
+    <div class="lobby-logo">HWA Roulette</div>
+    <div class="lobby-bal" id="lobby-bal">— CHIPS</div>
+  </div>
+
+  <!-- Hero -->
+  <div style="position:relative;margin:18px 20px;border-radius:8px;padding:28px 22px;background:linear-gradient(160deg,#1a0800 0%,#0a0a0a 100%);border:1px solid rgba(212,175,55,.14);">
+    <div style="position:absolute;right:-16px;top:-16px;font-size:7rem;opacity:.04;">🎪</div>
+    <div style="display:inline-block;padding:3px 10px;border:1px solid rgba(212,175,55,.25);border-radius:2px;margin-bottom:10px;">
+      <span style="font-size:.4rem;letter-spacing:.3em;color:#D4AF37;">PRIVATE LOUNGE ACCESS</span>
+    </div>
+    <div style="font-family:'Cormorant Garamond',serif;font-size:2.8rem;color:#D4AF37;font-weight:700;letter-spacing:.15em;text-transform:uppercase;">ROULETTE</div>
+    <div style="font-size:.48rem;color:rgba(255,255,255,.3);letter-spacing:.08em;line-height:1.7;margin-top:7px;">Tres salas exclusivas. Una rueda por ronda. Todos comparten el mismo resultado.</div>
+  </div>
+
+  <!-- Tables -->
+  <div id="tables-list"></div>
+</div>
+
+
+<!-- ══════════════════ GAME SCREEN ══════════════════ -->
+<div id="game-screen" class="screen hidden" style="flex-direction:column;">
+
+  <div class="game-hdr">
+    <button class="back-btn" onclick="goLobby()">← LOBBY</button>
+    <div style="font-family:'Cormorant Garamond',serif;font-size:.95rem;color:#D4AF37;font-style:italic;" id="room-label">Salón Dorado</div>
+    <div class="g-bal" id="g-bal">— CHIPS</div>
+  </div>
+
+  <!-- Wheel + last result -->
+  <div class="wheel-area">
+    <div class="wheel-box">
+      <div class="wheel-ptr"></div>
+      <svg id="wheel-svg" class="wheel-svg" viewBox="0 0 200 200">
+        <g id="wheel-g" style="transform-origin:100px 100px;"></g>
+        <circle cx="100" cy="100" r="18" fill="#0d0d0d" stroke="#D4AF37" stroke-width="2"/>
+        <circle cx="100" cy="100" r="8" fill="#D4AF37"/>
+      </svg>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div id="last-badge" style="display:none;width:46px;height:46px;border-radius:6px;flex-direction:column;align-items:center;justify-content:center;border:1px solid rgba(212,175,55,.3);">
+        <span id="last-num" style="font-size:1.3rem;font-weight:700;color:#fff;line-height:1;"></span>
+        <span id="last-col" style="font-size:.38rem;letter-spacing:.08em;"></span>
+      </div>
+      <div style="font-size:.42rem;letter-spacing:.15em;color:rgba(255,255,255,.2);" id="online-lbl">1 online</div>
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div class="timer-row">
+    <div class="t-label" id="t-label">APUESTAS</div>
+    <div class="t-bar-wrap"><div class="t-bar" id="t-bar" style="width:100%;background:#D4AF37;"></div></div>
+    <div style="font-size:.48rem;letter-spacing:.12em;color:#D4AF37;white-space:nowrap;" id="t-sec">40s</div>
+  </div>
+
+  <!-- Chips -->
+  <div class="chips-row" id="chips-row"></div>
+
+  <!-- Felt -->
+  <div class="felt-wrap" id="felt-wrap">
+    <div class="felt-inner" id="felt-inner"></div>
+  </div>
+
+  <!-- Actions -->
+  <div class="act-bar">
+    <button class="act-btn a-out" onclick="clearBets()">LIMPIAR</button>
+    <button class="act-btn a-out" onclick="repeatBets()">REPETIR</button>
+    <button class="act-btn a-out" onclick="doubleBets()">×2</button>
+    <button class="act-btn a-gold" id="bet-btn" onclick="placeBets()">APOSTAR</button>
+  </div>
+
+  <!-- History -->
+  <div class="hist-strip"><div class="hist-inner" id="hist-inner"></div></div>
+
+</div><!-- /game-screen -->
+
+
+<!-- Result overlay -->
+<div id="result-ov" class="hidden">
+  <div class="res-card">
+    <div style="font-size:.42rem;letter-spacing:.3em;color:rgba(255,255,255,.3);text-transform:uppercase;margin-bottom:10px;">Número Ganador</div>
+    <div class="res-num" id="res-num" style="color:#D4AF37;">0</div>
+    <div style="font-size:.45rem;letter-spacing:.18em;color:rgba(255,255,255,.35);margin-bottom:4px;" id="res-col"></div>
+    <div id="res-win" class="hidden" style="margin-top:14px;">
+      <div style="font-size:.42rem;letter-spacing:.2em;color:rgba(255,255,255,.3);">GANASTE</div>
+      <div style="font-size:1.5rem;font-weight:700;color:#D4AF37;margin-top:4px;" id="res-pay"></div>
+    </div>
+    <div id="res-lose" class="hidden" style="font-size:.48rem;color:rgba(255,255,255,.25);margin-top:12px;">Sin suerte esta vez</div>
+    <button class="res-close" onclick="closeResult()">CONTINUAR</button>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<script>
+// ══════════════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════════════
+const SB_URL  = 'https://hwczpglunjkbhqvuluar.supabase.co'
+const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3Y3pwZ2x1bmprYmhxdnVsdWFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxNDk2ODYsImV4cCI6MjA5MDcyNTY4Nn0.oFyVK4xfWi0FzJcIQMS5oRKqAvW2_cupqZfv5ZTselw'
+const APP_URL = 'https://hwacasino.vercel.app'
+
+const sb = supabase.createClient(SB_URL, SB_ANON)
+
+// ── GAME CONSTANTS ──
+const GOLD        = '#D4AF37'
+const RED_NUMS    = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36])
+const WHEEL_ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26]
+const TABLE_COLS  = Array.from({length:12},(_,c)=>[c*3+3,c*3+2,c*3+1])
+const CHIP_DEFS   = [
+  {value:10,   label:'10'},
+  {value:50,   label:'50'},
+  {value:100,  label:'100'},
+  {value:250,  label:'250'},
+  {value:500,  label:'500'},
+  {value:1000, label:'1K'},
+  {value:10000,label:'10K'},
+]
+const TABLES = [
+  {id:'vip-1',name:'Salón Dorado',   sub:'Mesa Principal — Ruleta Europea',    tag:'LIVE',    tagColor:GOLD,           minBet:100,  maxBet:15000,  players:142,vip:false},
+  {id:'vip-2',name:'Salón Esmeralda',sub:'Mesa VIP — Ruleta Europea',           tag:'VIP',     tagColor:'#50C878',      minBet:500,  maxBet:50000,  players:38, vip:true},
+  {id:'vip-3',name:'Salón Negro',    sub:'Mesa Exclusiva — Ruleta Europea',     tag:'PRIVADO', tagColor:'rgba(255,255,255,.4)',minBet:1000,maxBet:100000,players:12,vip:true},
+]
+
+// ── STATE ──
+let currentUser   = null
+let userBalance   = 0
+let pendingInvite = null   // { id, bonus_type, bonus_multiplier, bonus_chips, bonus_label }
+
+let currentRoom   = 'vip-1'
+let roundId       = null
+let roundStatus   = 'betting'
+let secondsLeft   = 40
+let hasBet        = false
+let spinning      = false
+let bets          = []
+let lastBets      = []
+let history       = []
+let selChip       = CHIP_DEFS[0]
+let pollInterval  = null
+let prevRound     = null
+let animRound     = null
+let currentRot    = 0
+let presenceCh    = null
+let walletCh      = null
+
+// ══════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════
+const $  = id => document.getElementById(id)
+const numCol  = n => n===0?'green':RED_NUMS.has(n)?'red':'black'
+const colHex  = c => c==='red'?'#8B0000':c==='green'?'#1a6b1a':'#222'
+const fmtChip = n => n.toLocaleString('es-UY')+' CHIPS'
+const fmtVal  = n => n>=10000?(n/10000|0)+'0K':n>=1000?(n/1000|0)+'K':String(n)
+const show = id => $(id).classList.remove('hidden')
+const hide = id => $(id).classList.add('hidden')
+
+// ══════════════════════════════════════════════════════
+//  PANEL CONTROL
+// ══════════════════════════════════════════════════════
+function showPanel(p){
+  ['code','register','login'].forEach(x=>{
+    const el = $(`panel-${x}`)
+    if(el) el.classList.add('hidden')
+  })
+  const target = $(`panel-${p}`)
+  if(target){ target.classList.remove('hidden') }
+}
+
+function showScreen(s){
+  ['auth','lobby','game'].forEach(x=>hide(`${x}-screen`))
+  show(`${s}-screen`)
+}
+
+// ══════════════════════════════════════════════════════
+//  INVITE CODE — slots interactivos
+// ══════════════════════════════════════════════════════
+const TEMPLATE   = 'VIP-0000-AAAA-0A0A'
+const SLOT_TYPES = ['fixed','fixed','fixed','dash','digit','digit','digit','digit','dash','alpha','alpha','alpha','alpha','dash','digit','alpha','digit','alpha']
+const EDITABLE   = SLOT_TYPES.map((t,i)=>t!=='fixed'&&t!=='dash'?i:-1).filter(i=>i>=0)
+let slotChars    = Array(TEMPLATE.length).fill('')
+let focusEdit    = 0
+let codeState    = 'idle' // idle | success | error
+
+function buildSlots(){
+  slotChars = Array(TEMPLATE.length).fill('')
+  focusEdit = 0; codeState='idle'
+  const row = $('code-slots-row'); row.innerHTML=''
+  TEMPLATE.split('').forEach((ch,i)=>{
+    const d = document.createElement('div')
+    d.id = `sl-${i}`
+    let cls = 'slot'
+    if(SLOT_TYPES[i]==='dash')  cls+=' dash'
+    if(SLOT_TYPES[i]==='fixed') cls+=' fixed'
+    d.className = cls
+    d.textContent = SLOT_TYPES[i]==='fixed'?ch : SLOT_TYPES[i]==='dash'?'-':''
+    if(SLOT_TYPES[i]!=='fixed'&&SLOT_TYPES[i]!=='dash'){
+      d.onclick=()=>{ $('slot-hidden').focus() }
+    }
+    row.appendChild(d)
+  })
+  $('code-status').textContent=''
+  $('code-status').style.color='transparent'
+  hide('bonus-badge')
+  const hi = $('slot-hidden')
+  hi.value=''; hi.onkeydown=handleSlotKey
+  // mark first editable as active
+  updateSlotUI()
+}
+
+function handleSlotKey(e){
+  e.preventDefault()
+  if(e.key==='Backspace'){
+    const curReal = EDITABLE[focusEdit]
+    if(slotChars[curReal]!==''){
+      slotChars[curReal]=''
+    } else if(focusEdit>0){
+      focusEdit--
+      slotChars[EDITABLE[focusEdit]]=''
+    }
+    codeState='idle'; resetBonus(); updateSlotUI(); return
+  }
+  if(e.key==='Enter'){ validateCode(); return }
+  const ch = e.key.toUpperCase()
+  if(ch.length!==1||!/^[A-Za-z0-9]$/.test(ch)) return
+  const ri = EDITABLE[focusEdit]
+  const t  = SLOT_TYPES[ri]
+  if((t==='digit'&&/\d/.test(ch))||(t==='alpha'&&/[A-Za-z]/.test(ch))){
+    slotChars[ri]=ch
+    updateSlotUI()
+    if(focusEdit<EDITABLE.length-1) focusEdit++
+  }
+}
+
+function updateSlotUI(){
+  EDITABLE.forEach((ri,ei)=>{
+    const el = $(`sl-${ri}`); if(!el) return
+    const filled = slotChars[ri]!==''
+    let cls='slot'
+    if(codeState==='success') cls+=' success'
+    else if(codeState==='error') cls+=' error'
+    else if(ei===focusEdit) cls+=' active'
+    else if(filled) cls+=' filled'
+    el.className=cls
+    el.textContent=slotChars[ri]||''
+  })
+}
+
+function resetBonus(){
+  hide('bonus-badge')
+  $('code-status').textContent=''
+  pendingInvite=null
+}
+
+async function validateCode(){
+  const allFilled = EDITABLE.every(i=>slotChars[i]!=='')
+  if(!allFilled){
+    setStatus('COMPLETÁ EL CÓDIGO','#e05252'); return
+  }
+  const code = TEMPLATE.split('').map((ch,i)=>{
+    if(SLOT_TYPES[i]==='fixed') return ch
+    if(SLOT_TYPES[i]==='dash')  return '-'
+    return slotChars[i]||'_'
+  }).join('')
+
+  setStatus('VERIFICANDO...', GOLD)
+
+  const {data,error} = await sb
+    .from('invites')
+    .select('id,used,bonus_type,bonus_multiplier,bonus_chips,bonus_label')
+    .eq('code', code.toUpperCase())
+    .single()
+
+  if(error||!data||data.used){
+    codeState='error'; updateSlotUI()
+    setStatus('CÓDIGO INVÁLIDO','#e05252')
+    return
+  }
+
+  // ✅ VÁLIDO
+  codeState='success'; updateSlotUI()
+  setStatus('CÓDIGO VÁLIDO ✓', GOLD)
+  pendingInvite = data
+  showBonusBadge(data)
+
+  setTimeout(()=>showPanel('register'), 900)
+}
+
+function setStatus(msg,color){
+  const el=$('code-status')
+  el.textContent=msg; el.style.color=color
+}
+
+function showBonusBadge(inv){
+  const badge=$('bonus-badge')
+  const valEl=$('bonus-value-text')
+  const descEl=$('bonus-desc-text')
+
+  if(!inv.bonus_type||inv.bonus_type==='none'){
+    valEl.textContent='Acceso VIP'
+    descEl.textContent='Miembro exclusivo HWA Casino'
+  } else if(inv.bonus_type==='deposit_x'){
+    valEl.textContent=`${inv.bonus_multiplier}× tu primer depósito`
+    descEl.textContent=inv.bonus_label||`Recibís ${inv.bonus_multiplier} veces lo que depositás`
+  } else if(inv.bonus_type==='free_chips'){
+    valEl.textContent=`${inv.bonus_chips?.toLocaleString('es-UY')} CHIPS gratis`
+    descEl.textContent=inv.bonus_label||'Se acreditan al registrarte'
+  } else {
+    valEl.textContent=inv.bonus_label||'Bono especial'
+    descEl.textContent='Válido para tu primer ingreso'
+  }
+
+  show('bonus-badge')
+  // mostrar también en el panel de registro
+  const rem=$('reg-bonus-reminder')
+  const remLabel=$('reg-bonus-label')
+  if(rem&&remLabel){
+    remLabel.textContent=valEl.textContent
+    show('reg-bonus-reminder')
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════════════
+async function checkSession(){
+  const {data:{user}} = await sb.auth.getUser()
+  if(user){ currentUser=user; await loadBalance(); showLobby() }
+  else { showScreen('auth'); showPanel('code') }
+}
+
+async function doLogin(){
+  $('login-err').textContent=''
+  const email=$('login-email').value.trim()
+  const pass=$('login-pass').value
+  if(!email||!pass){ $('login-err').textContent='Completá todos los campos.'; return }
+  const {data,error}=await sb.auth.signInWithPassword({email,password:pass})
+  if(error){ $('login-err').textContent=error.message; return }
+  currentUser=data.user; await loadBalance(); showLobby()
+}
+
+async function doRegister(){
+  $('reg-err').textContent=''
+  const email=$('reg-email').value.trim()
+  const pass=$('reg-pass').value
+  const conf=$('reg-confirm').value
+  if(!email||!pass||!conf){ $('reg-err').textContent='Completá todos los campos.'; return }
+  if(pass!==conf){ $('reg-err').textContent='Las contraseñas no coinciden.'; return }
+  if(pass.length<6){ $('reg-err').textContent='Mínimo 6 caracteres.'; return }
+
+  $('reg-btn').textContent='CREANDO CUENTA...'
+  $('reg-btn').disabled=true
+
+  const {data,error}=await sb.auth.signUp({email,password:pass})
+  if(error){
+    $('reg-err').textContent=error.message
+    $('reg-btn').textContent='CREAR CUENTA Y JUGAR'
+    $('reg-btn').disabled=false
+    return
+  }
+  currentUser=data.user
+  // marcar invite como usado y guardar bono
+  if(pendingInvite?.id&&currentUser?.id){
+    await sb.from('invites').update({
+      used:true,
+      used_by:currentUser.id,
+      used_at:new Date().toISOString()
+    }).eq('id',pendingInvite.id)
+
+    // acreditar chips gratis si corresponde
+    if(pendingInvite.bonus_type==='free_chips'&&pendingInvite.bonus_chips>0){
+      await sb.rpc('add_chips', {
+        p_user_id: currentUser.id,
+        p_amount: pendingInvite.bonus_chips
+      }).catch(()=>{}) // silencioso si la función no existe aún
+    }
+  }
+  await loadBalance(); showLobby()
+}
+
+async function doLogout(){
+  await sb.auth.signOut()
+  stopPoll(); cleanChannels()
+  currentUser=null; userBalance=0
+  showScreen('auth'); showPanel('code')
+  buildSlots()
+}
+
+// ══════════════════════════════════════════════════════
+//  WALLET
+// ══════════════════════════════════════════════════════
+async function loadBalance(){
+  if(!currentUser) return
+  const {data}=await sb.from('wallets').select('balance').eq('user_id',currentUser.id).single()
+  userBalance=data?.balance??0; updateBal()
+  subscribeWallet()
+}
+
+function subscribeWallet(){
+  if(walletCh){ sb.removeChannel(walletCh) }
+  walletCh=sb.channel(`wallet-${currentUser.id}`)
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'wallets',filter:`user_id=eq.${currentUser.id}`},
+      p=>{ userBalance=p.new.balance; updateBal() })
+    .subscribe()
+}
+
+function updateBal(){
+  const f=fmtChip(userBalance)
+  const lb=$('lobby-bal'); if(lb) lb.textContent=f
+  const gb=$('g-bal'); if(gb) gb.textContent=f
+}
+
+// ══════════════════════════════════════════════════════
+//  LOBBY
+// ══════════════════════════════════════════════════════
+function showLobby(){
+  showScreen('lobby'); updateBal(); buildTables()
+}
+
+function buildTables(){
+  const list=$('tables-list'); list.innerHTML=''
+  TABLES.forEach(t=>{
+    list.innerHTML+=`
+    <div class="table-card${t.vip?' vip':''}" onclick="joinTable('${t.id}')">
+      <div style="padding:18px;">
+        <div style="display:inline-block;padding:3px 9px;border:1px solid ${t.tagColor}40;border-radius:2px;margin-bottom:10px;background:${t.tagColor}15;">
+          <span style="font-size:.4rem;letter-spacing:.25em;color:${t.tagColor};font-weight:700;">${t.tag}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+          <div>
+            <div style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;color:${t.vip?GOLD:'#fff'};font-weight:${t.vip?600:300};">${t.name}</div>
+            <div style="font-size:.4rem;letter-spacing:.18em;color:rgba(255,255,255,.28);text-transform:uppercase;">${t.sub}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:.4rem;color:rgba(255,255,255,.22);letter-spacing:.12em;">ONLINE</div>
+            <div style="font-size:.85rem;font-weight:600;">${t.players}</div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.05);padding-top:12px;">
+          <div>
+            <div style="font-size:.38rem;color:rgba(255,255,255,.22);letter-spacing:.12em;margin-bottom:3px;">MIN / MAX</div>
+            <div style="font-size:.65rem;color:${GOLD};font-weight:700;">${t.minBet.toLocaleString('es-UY')} — ${t.maxBet.toLocaleString('es-UY')} CHIPS</div>
+          </div>
+          <button style="background:${t.vip?GOLD:'rgba(212,175,55,.1)'};border:1px solid ${t.vip?GOLD:'rgba(212,175,55,.28)'};border-radius:3px;padding:9px 18px;font-family:'Montserrat',sans-serif;font-weight:700;font-size:.5rem;letter-spacing:.22em;color:${t.vip?'#000':GOLD};cursor:pointer;">JUGAR</button>
+        </div>
+      </div>
+    </div>`
+  })
+}
+
+// ══════════════════════════════════════════════════════
+//  GAME
+// ══════════════════════════════════════════════════════
+function joinTable(roomId){
+  currentRoom=roomId
+  const t=TABLES.find(x=>x.id===roomId)
+  $('room-label').textContent=t?.name||'Sala'
+  bets=[]; lastBets=[]; hasBet=false; spinning=false
+  history=[]; prevRound=null; animRound=null; currentRot=0
+  buildWheel(); buildChipsRow(); buildFelt(); buildHist()
+  showScreen('game')
+  startPoll(); startPresence()
+}
+
+function goLobby(){ stopPoll(); cleanChannels(); showLobby() }
+
+// ── Wheel ──
+function buildWheel(){
+  const g=$('wheel-g'); g.innerHTML=''
+  const N=37,R=98,PI2=Math.PI*2
+  WHEEL_ORDER.forEach((num,i)=>{
+    const a0=(i/N)*PI2-Math.PI/2, a1=((i+1)/N)*PI2-Math.PI/2
+    const x1=100+R*Math.cos(a0),y1=100+R*Math.sin(a0)
+    const x2=100+R*Math.cos(a1),y2=100+R*Math.sin(a1)
+    const fill=num===0?'#1a6b1a':RED_NUMS.has(num)?'#8B0000':'#1a1a1a'
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path')
+    p.setAttribute('d',`M100,100 L${x1},${y1} A${R},${R} 0 0,1 ${x2},${y2} Z`)
+    p.setAttribute('fill',fill); p.setAttribute('stroke','rgba(212,175,55,.12)'); p.setAttribute('stroke-width','0.5')
+    g.appendChild(p)
+    const ma=(a0+a1)/2, tr=76
+    const tx=100+tr*Math.cos(ma), ty=100+tr*Math.sin(ma)
+    const txt=document.createElementNS('http://www.w3.org/2000/svg','text')
+    txt.setAttribute('x',tx);txt.setAttribute('y',ty);txt.setAttribute('text-anchor','middle')
+    txt.setAttribute('dominant-baseline','middle');txt.setAttribute('font-size','7');txt.setAttribute('font-weight','700')
+    txt.setAttribute('fill','rgba(255,255,255,.85)')
+    txt.setAttribute('transform',`rotate(${ma*180/Math.PI+90},${tx},${ty})`)
+    txt.textContent=num; g.appendChild(txt)
+  })
+}
+
+function spinTo(winIdx){
+  const g=$('wheel-g')
+  const DEG=360/37, slot=-(winIdx*DEG)
+  const norm=((currentRot%360)+360)%360
+  const normT=((slot%360)+360)%360
+  let delta=normT-norm; if(delta<=0) delta+=360
+  currentRot+=6*360+delta
+  g.style.transition='none'; void g.getBoundingClientRect()
+  g.style.transition='transform 6s cubic-bezier(0.17,0.67,0.12,0.99)'
+  g.style.transform=`rotate(${currentRot-90}deg)`
+}
+
+// ── Chips row ──
+function buildChipsRow(){
+  const row=$('chips-row'); row.innerHTML=''
+  CHIP_DEFS.forEach(c=>{
+    const btn=document.createElement('div')
+    btn.className='chip-btn'+(c.value===selChip.value?' sel':'')
+    btn.id=`ch-${c.value}`
+    btn.onclick=()=>pickChip(c)
+    btn.innerHTML=`<span style="font-size:.4rem;font-weight:900;color:#000;">${c.label}</span>`
+    row.appendChild(btn)
+  })
+}
+function pickChip(c){ selChip=c; document.querySelectorAll('.chip-btn').forEach(el=>el.classList.remove('sel')); $(`ch-${c.value}`)?.classList.add('sel') }
+
+// ── Felt ──
+function buildFelt(){
+  const fi=$('felt-inner'); fi.innerHTML=''
+
+  // ZERO
+  const zWrap=document.createElement('div')
+  zWrap.style.cssText='display:flex;flex-direction:column;'
+  const zCell=document.createElement('div')
+  zCell.style.cssText='background:rgba(26,107,26,.6);border:1px solid rgba(255,255,255,.07);border-radius:2px;height:100%;cursor:pointer;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font-size:.55rem;font-weight:700;'
+  zCell.textContent='0'; zCell.onclick=e=>addBet('number','0',e)
+  zWrap.appendChild(zCell); fi.appendChild(zWrap)
+
+  // Main col
+  const main=document.createElement('div')
+  main.style.cssText='display:flex;flex-direction:column;gap:2px;'
+
+  // Grid
+  const gWrap=document.createElement('div'); gWrap.style.cssText='position:relative;flex:1;'
+  const grid=document.createElement('div'); grid.className='num-grid'; grid.style.cssText='height:100%;min-height:88px;'
+  TABLE_COLS.forEach(col=>{
+    [0,1,2].forEach(row=>{
+      const num=col[row],c=numColor(num)
+      const cell=document.createElement('div')
+      cell.className='nc'; cell.id=`nc-${num}`
+      cell.style.cssText=`background:${c==='red'?'rgba(120,0,0,.5)':'rgba(15,15,15,.5)'};border:1px solid rgba(255,255,255,.07);`
+      cell.onclick=e=>addBet('number',String(num),e)
+      const sp=document.createElement('span')
+      sp.style.color=c==='red'?'#fca5a5':'rgba(255,255,255,.8)'; sp.textContent=num
+      cell.appendChild(sp); grid.appendChild(cell)
+    })
+  })
+  gWrap.appendChild(grid); main.appendChild(gWrap)
+
+  // Columnas 2:1
+  const colRow=document.createElement('div'); colRow.style.cssText='display:flex;gap:2px;'
+  ;['3','2','1'].forEach(col=>{
+    const cell=document.createElement('div')
+    cell.className='col-c ext'; cell.id=`bc-${col}`
+    cell.style.cssText='background:rgba(212,175,55,.04);border:1px solid rgba(212,175,55,.18);height:18px;'
+    cell.onclick=e=>addBet('column',col,e)
+    cell.innerHTML=`<span style="font-size:.32rem;color:rgba(212,175,55,.6);writing-mode:vertical-rl;transform:rotate(180deg);">2:1</span>`
+    colRow.appendChild(cell)
+  })
+  main.appendChild(colRow)
+
+  // Docenas
+  const docRow=document.createElement('div'); docRow.style.cssText='display:flex;gap:2px;'
+  ;[{v:'1',l:'1ª DOC'},{v:'2',l:'2ª DOC'},{v:'3',l:'3ª DOC'}].forEach(d=>{
+    const cell=document.createElement('div')
+    cell.className='ext'; cell.id=`bd-${d.v}`
+    cell.style.cssText='flex:1;background:rgba(212,175,55,.04);border:1px solid rgba(212,175,55,.18);color:rgba(212,175,55,.65);'
+    cell.onclick=e=>addBet('dozen',d.v,e); cell.textContent=d.l
+    docRow.appendChild(cell)
+  })
+  main.appendChild(docRow)
+
+  // Externas
+  const extRow=document.createElement('div'); extRow.style.cssText='display:flex;gap:2px;'
+  ;[
+    {t:'half',v:'low',l:'1-18'},
+    {t:'parity',v:'even',l:'PAR'},
+    {t:'color',v:'red',l:'◆',bg:'rgba(120,0,0,.45)',fc:'#fca5a5'},
+    {t:'color',v:'black',l:'◆',bg:'rgba(20,20,20,.65)',fc:'rgba(255,255,255,.55)'},
+    {t:'parity',v:'odd',l:'IMPAR'},
+    {t:'half',v:'high',l:'19-36'},
+  ].forEach(b=>{
+    const cell=document.createElement('div')
+    cell.className='ext'; cell.id=`be-${b.t}-${b.v}`
+    cell.style.cssText=`flex:1;background:${b.bg||'rgba(212,175,55,.04)'};border:1px solid rgba(212,175,55,.18);color:${b.fc||'rgba(212,175,55,.65)'};`
+    cell.onclick=e=>addBet(b.t,b.v,e); cell.textContent=b.l
+    extRow.appendChild(cell)
+  })
+  main.appendChild(extRow)
+  fi.appendChild(main)
+
+  // Col 2:1 right (placeholder, same width)
+  const rWrap=document.createElement('div'); rWrap.style.cssText='display:flex;flex-direction:column;justify-content:flex-start;'
+  fi.appendChild(rWrap)
+}
+
+function getRelPos(e){
+  const w=$('felt-wrap'); if(!w) return{x:0,y:0}
+  const r=w.getBoundingClientRect()
+  return{x:e.clientX-r.left, y:e.clientY-r.top}
+}
+
+function addBet(type,value,e){
+  if(roundStatus!=='betting'||hasBet) return
+  const {x,y}=getRelPos(e)
+  const id=`${type}:${value}`
+  const ex=bets.find(b=>b.id===id)
+  if(ex) bets=bets.map(b=>b.id===id?{...b,amount:b.amount+selChip.value,chipX:x,chipY:y}:b)
+  else bets=[...bets,{id,type,value,amount:selChip.value,chipX:x,chipY:y}]
+  renderBets(); updateBetBtn()
+}
+
+function clearBets(){ if(hasBet)return; bets=[]; renderBets(); updateBetBtn() }
+function repeatBets(){ if(hasBet)return; if(lastBets.length>0){bets=[...lastBets]; renderBets(); updateBetBtn()} }
+function doubleBets(){ if(hasBet)return; bets=bets.map(b=>({...b,amount:b.amount*2})); renderBets(); updateBetBtn() }
+
+function getBetOn(id){ return bets.find(b=>b.id===id)?.amount??0 }
+function totalBet(){ return bets.reduce((s,b)=>s+b.amount,0) }
+
+function updateBetBtn(){
+  const btn=$('bet-btn'), tot=totalBet()
+  btn.textContent=tot>0?`APOSTAR ${tot.toLocaleString('es-UY')}`:'APOSTAR'
+  btn.disabled=tot===0||hasBet||roundStatus!=='betting'
+}
+
+function renderBets(){
+  TABLE_COLS.forEach(col=>[0,1,2].forEach(row=>{
+    const num=col[row],cell=$(`nc-${num}`); if(!cell)return
+    const a=getBetOn(`number:${num}`),c=numColor(num)
+    cell.style.background=a>0?(c==='red'?'rgba(180,0,0,.7)':'rgba(30,30,30,.9)'):(c==='red'?'rgba(120,0,0,.5)':'rgba(15,15,15,.5)')
+    cell.style.border=`1px solid ${a>0?GOLD:'rgba(255,255,255,.07)'}`
+  }))
+  ;['3','2','1'].forEach(v=>{const c=$(`bc-${v}`);if(c){const a=getBetOn(`column:${v}`);c.style.borderColor=a>0?GOLD:'rgba(212,175,55,.18)';c.style.background=a>0?'rgba(212,175,55,.18)':'rgba(212,175,55,.04)'}})
+  ;['1','2','3'].forEach(v=>{const c=$(`bd-${v}`);if(c){const a=getBetOn(`dozen:${v}`);c.style.borderColor=a>0?GOLD:'rgba(212,175,55,.18)';c.style.background=a>0?'rgba(212,175,55,.18)':'rgba(212,175,55,.04)'}})
+  ;[{t:'half',v:'low'},{t:'parity',v:'even'},{t:'color',v:'red'},{t:'color',v:'black'},{t:'parity',v:'odd'},{t:'half',v:'high'}].forEach(b=>{
+    const c=$(`be-${b.t}-${b.v}`);if(c){const a=getBetOn(`${b.t}:${b.v}`);c.style.borderColor=a>0?GOLD:'rgba(212,175,55,.18)'}
+  })
+  updateBetBtn()
+}
+
+// ── History ──
+function buildHist(){
+  const si=$('hist-inner'); si.innerHTML=''
+  history.slice(0,25).forEach((n,i)=>{
+    const d=document.createElement('div')
+    d.className='nbadge'; d.style.cssText=`background:${colHex(numColor(n))};opacity:${1-i*.04};`; d.textContent=n
+    si.appendChild(d)
+  })
+}
+
+// ── Polling ──
+function startPoll(){ poll(); pollInterval=setInterval(poll,2000) }
+function stopPoll(){ if(pollInterval){clearInterval(pollInterval);pollInterval=null} }
+
+async function poll(){
+  try{
+    const res=await fetch(`${APP_URL}/api/roulette/round/status?room=${currentRoom}`)
+    if(!res.ok)return
+    const data=await res.json()
+    secondsLeft=data.seconds_remaining??0; roundStatus=data.status
+    updateTimer()
+    if(data.round_id!==prevRound){
+      prevRound=data.round_id; roundId=data.round_id
+      hasBet=false; bets=[]; renderBets(); updateBetBtn()
+    }
+    if(data.status==='spinning'&&animRound!==data.round_id){
+      animRound=data.round_id; spinning=true; spinTo(data.winning_index)
+      const snap=[...bets]
+      setTimeout(()=>{
+        const wn=data.winning_number; spinning=false
+        history=[wn,...history].slice(0,30); buildHist()
+        showLastBadge(wn)
+        const {total,won}=calcPayout(snap,wn)
+        if(snap.length>0) showResultOv(wn,total,won)
+      },6200)
+    }
+  }catch(e){}
+}
+
+function updateTimer(){
+  const bar=$('t-bar'),label=$('t-label'),sec=$('t-sec')
+  if(roundStatus==='betting'){
+    label.textContent='APUESTAS'; bar.style.background=GOLD
+    bar.style.width=(secondsLeft/40*100)+'%'; sec.textContent=secondsLeft+'s'; sec.style.color=GOLD
+  } else if(roundStatus==='spinning'){
+    label.textContent='GIRANDO'; bar.style.background='#e05252'
+    bar.style.width='100%'; sec.textContent='SPIN'; sec.style.color='#e05252'
+  } else {
+    label.textContent='CERRANDO'; bar.style.width='0%'; sec.textContent='—'
+  }
+  const locked=roundStatus!=='betting'||hasBet
+  document.querySelectorAll('.nc,.ext,.col-c').forEach(el=>el.classList.toggle('lk',locked))
+  updateBetBtn()
+}
+
+async function placeBets(){
+  if(!currentUser||bets.length===0||spinning||hasBet||roundStatus!=='betting') return
+  hasBet=true; updateBetBtn(); updateTimer()
+  try{
+    const res=await fetch(`${APP_URL}/api/roulette/round/bet`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({round_id:roundId,user_id:currentUser.id,room:currentRoom,bets:bets.map(b=>({type:b.type,value:b.value,amount:b.amount}))})
+    })
+    if(!res.ok){ hasBet=false; updateBetBtn() }
+    else lastBets=[...bets]
+  }catch(e){ hasBet=false; updateBetBtn() }
+}
+
+function calcPayout(betList,wn){
+  let total=0; const c=numColor(wn)
+  for(const bet of betList){
+    let win=false
+    switch(bet.type){
+      case'number':win=parseInt(bet.value)===wn;break
+      case'color':win=bet.value===c;break
+      case'parity':win=wn!==0&&(bet.value==='even'?wn%2===0:wn%2!==0);break
+      case'half':win=wn!==0&&(bet.value==='low'?wn<=18:wn>=19);break
+      case'dozen':{const d=parseInt(bet.value);win=wn!==0&&wn>=(d-1)*12+1&&wn<=d*12;break}
+      case'column':{const col=parseInt(bet.value);win=wn!==0&&wn%3===(col===3?0:col===2?2:1);break}
+      case'split2':win=bet.value.split('-').map(Number).includes(wn);break
+      case'split4':win=bet.value.split('-').map(Number).includes(wn);break
+    }
+    if(!win)continue
+    switch(bet.type){
+      case'number':total+=bet.amount*35;break
+      case'split2':total+=bet.amount*17;break
+      case'split4':total+=bet.amount*8;break
+      case'dozen':case'column':total+=bet.amount*3;break
+      default:total+=bet.amount*2;break
+    }
+  }
+  return{total,won:total>0}
+}
+
+function showLastBadge(num){
+  const b=$('last-badge'),c=numColor(num)
+  b.style.display='flex'; b.style.background=colHex(c)
+  $('last-num').textContent=num
+  $('last-col').textContent=c==='green'?'VERDE':c==='red'?'ROJO':'NEGRO'
+  $('last-col').style.color=c==='green'?'#50C878':c==='red'?'#fca5a5':'rgba(255,255,255,.5)'
+}
+
+function showResultOv(num,total,won){
+  const c=numColor(num)
+  $('res-num').textContent=num
+  $('res-num').style.color=c==='green'?'#50C878':c==='red'?'#e05252':GOLD
+  $('res-col').textContent=c==='green'?'VERDE':c==='red'?'ROJO':'NEGRO'
+  if(won){$('res-pay').textContent='+'+total.toLocaleString('es-UY')+' CHIPS';show('res-win');hide('res-lose')}
+  else{hide('res-win');show('res-lose')}
+  show('result-ov')
+}
+
+function closeResult(){ hide('result-ov'); bets=[]; renderBets(); updateBetBtn() }
+
+// ── Presence ──
+function startPresence(){
+  if(presenceCh){sb.removeChannel(presenceCh);presenceCh=null}
+  if(!currentUser)return
+  presenceCh=sb.channel(`presence:${currentRoom}`,{config:{presence:{key:currentUser.id}}})
+    .on('presence',{event:'sync'},()=>{
+      const count=Object.keys(presenceCh.presenceState()).length
+      $('online-lbl').textContent=count+' online'
+    })
+    .subscribe(async s=>{
+      if(s==='SUBSCRIBED') await presenceCh.track({user_id:currentUser.id,room:currentRoom})
+    })
+}
+
+function cleanChannels(){
+  if(presenceCh){sb.removeChannel(presenceCh);presenceCh=null}
+  if(walletCh){sb.removeChannel(walletCh);walletCh=null}
+}
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded',()=>{
+  buildSlots()
+  // tap en el área de código → foco input hidden
+  document.addEventListener('touchend',e=>{
+    if(e.target.closest('#panel-code')) $('slot-hidden')?.focus()
+  })
+  $('slot-hidden').addEventListener('focus',()=>updateSlotUI())
+  checkSession()
+})
+</script>
+</body>
+</html>

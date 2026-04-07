@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html class="dark" lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>HWA Exclusive - Ruleta</title>
+
+<!-- ═══════════════════════════════════════
+     PWA META TAGS - No tocar
+     ═══════════════════════════════════════ -->
+<link rel="manifest" href="/manifest.json"/>
+<meta name="theme-color" content="#d4af37"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+
+<!-- iOS específico -->
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Ruleta"/>
+<link rel="apple-touch-icon" href="/icon-192.png"/>
+
+<!-- Android / Chrome splash -->
+<meta name="application-name" content="Ruleta"/>
+<meta name="msapplication-TileColor" content="#d4af37"/>
+
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;400;700;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "secondary": "#92d5a9",
+          "surface-container-high": "#272a32",
+          "primary": "#f2ca50",
+          "on-error-container": "#ffdad6",
+          "on-tertiary": "#680008",
+          "error": "#ffb4ab",
+          "surface-container": "#1d1f27",
+          "surface-container-highest": "#32353d",
+          "outline": "#99907c",
+          "background": "#10131a",
+          "on-surface": "#e1e2ec",
+          "surface-container-low": "#191b23",
+          "inverse-on-surface": "#2d3038",
+          "surface-bright": "#363941",
+          "on-primary": "#3c2f00",
+          "primary-fixed": "#ffe088",
+          "on-background": "#e1e2ec",
+          "secondary-container": "#085230",
+          "outline-variant": "#4d4635",
+          "surface-dim": "#10131a",
+          "tertiary": "#ffbfb9",
+          "on-secondary": "#00391f",
+          "surface": "#10131a",
+          "error-container": "#93000a",
+          "primary-container": "#d4af37",
+          "inverse-surface": "#e1e2ec",
+          "on-surface-variant": "#d0c5af",
+          "surface-container-lowest": "#0b0e15"
+        },
+        borderRadius: {
+          DEFAULT: "0.125rem", lg: "0.25rem", xl: "0.5rem", full: "0.75rem"
+        },
+        fontFamily: {
+          headline: ["Manrope"], body: ["Manrope"], label: ["Manrope"]
+        }
+      }
+    }
+  }
+</script>
+
+<style>
+  .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  .betting-grid {
+    display: grid;
+    grid-template-columns: repeat(14, 1fr);
+    grid-template-rows: 36px 36px 36px 28px 28px;
+  }
+  .bet-cell {
+    border: 1px solid #d4af37;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; cursor: pointer; transition: all 0.2s;
+    font-size: 10px; height: 100%; text-transform: uppercase;
+  }
+  .bet-cell:hover { background-color: rgba(212,175,55,0.2); }
+  .coin {
+    background: radial-gradient(circle at 30% 30%, #f2ca50 0%, #d4af37 50%, #8b6b00 100%);
+    border: 2px solid #b8860b;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.4);
+  }
+  .chip-active {
+    box-shadow: 0 0 15px rgba(242,202,80,0.8);
+    transform: scale(1.1) translateY(-2px);
+    border: 2px solid #ffffff !important;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  #roulette-canvas { transition: transform 6s cubic-bezier(0.1, 0, 0.1, 1); }
+  .wheel-container { perspective: 1000px; }
+  .flat-diamond { transform: scaleY(0.5) rotate(45deg); }
+  .col-label { display: block; transform: rotate(-90deg); white-space: nowrap; width: 100%; text-align: center; }
+
+  /* ═══════════════════════════
+     BOTÓN INSTALAR PWA
+  ═══════════════════════════ */
+  #pwa-install-bar {
+    display: none;
+    position: fixed;
+    bottom: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    width: calc(100% - 32px);
+    max-width: 440px;
+    animation: slideUp 0.4s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateX(-50%) translateY(20px); opacity: 0; }
+    to   { transform: translateX(-50%) translateY(0); opacity: 1; }
+  }
+
+  /* ═══════════════════════════
+     BANNER iOS
+  ═══════════════════════════ */
+  #ios-tip {
+    display: none;
+    position: fixed;
+    bottom: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    width: calc(100% - 32px);
+    max-width: 440px;
+    animation: slideUp 0.4s ease;
+  }
+
+  /* Safe area para iPhone con notch */
+  body { padding-bottom: env(safe-area-inset-bottom); }
+</style>
+</head>
+
+<body class="bg-background text-on-surface font-body selection:bg-primary selection:text-on-primary min-h-screen">
+
+<!-- ═══════════════════════════════════════
+     BOTÓN DE INSTALACIÓN ANDROID/CHROME
+     (aparece automáticamente si aplica)
+═══════════════════════════════════════ -->
+<div id="pwa-install-bar">
+  <div style="background: linear-gradient(135deg, #1d1f27, #10131a); border: 1px solid rgba(212,175,55,0.4); border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.6);">
+    <div style="width: 42px; height: 42px; border-radius: 10px; background: linear-gradient(135deg, #d4af37, #8b6b00); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 22px;">🎰</div>
+    <div style="flex: 1; min-width: 0;">
+      <p style="color: #f2ca50; font-size: 11px; font-weight: 900; letter-spacing: 0.05em; margin: 0 0 2px;">INSTALAR APP</p>
+      <p style="color: rgba(255,255,255,0.45); font-size: 9px; margin: 0; letter-spacing: 0.03em;">Sin browser · Abre como app nativa</p>
+    </div>
+    <button id="btn-instalar" style="background: #d4af37; border: none; border-radius: 6px; padding: 8px 14px; color: #000; font-weight: 900; font-size: 10px; letter-spacing: 0.1em; cursor: pointer; flex-shrink: 0;">
+      INSTALAR
+    </button>
+    <button id="btn-cerrar-pwa" style="background: transparent; border: none; color: rgba(255,255,255,0.3); cursor: pointer; padding: 4px; font-size: 16px; line-height: 1;">✕</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     INSTRUCCIONES iOS (Safari)
+═══════════════════════════════════════ -->
+<div id="ios-tip">
+  <div style="background: linear-gradient(135deg, #1d1f27, #10131a); border: 1px solid rgba(212,175,55,0.4); border-radius: 12px; padding: 14px 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.6);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <p style="color: #f2ca50; font-size: 11px; font-weight: 900; letter-spacing: 0.08em; margin: 0;">INSTALAR EN IPHONE</p>
+      <button id="btn-cerrar-ios" style="background: transparent; border: none; color: rgba(255,255,255,0.3); cursor: pointer; font-size: 16px; line-height: 1;">✕</button>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: flex-start;">
+      <div style="display: flex; flex-direction: column; gap: 8px; flex: 1;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="color: #d4af37; font-size: 18px;">□↑</span>
+          <p style="color: rgba(255,255,255,0.6); font-size: 9.5px; margin: 0; letter-spacing: 0.02em;">Tocá el botón <strong style="color:#fff">Compartir</strong> abajo en Safari</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="color: #d4af37; font-size: 16px;">＋</span>
+          <p style="color: rgba(255,255,255,0.6); font-size: 9.5px; margin: 0; letter-spacing: 0.02em;">Elegí <strong style="color:#fff">"Agregar a pantalla de inicio"</strong></p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="color: #d4af37; font-size: 16px;">🎰</span>
+          <p style="color: rgba(255,255,255,0.6); font-size: 9.5px; margin: 0; letter-spacing: 0.02em;">¡Listo! La app aparece en tu pantalla</p>
+        </div>
+      </div>
+    </div>
+    <!-- Flecha apuntando hacia abajo (barra de Safari) -->
+    <div style="text-align: center; margin-top: 10px;">
+      <div style="display: inline-block; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 12px solid rgba(212,175,55,0.5);"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ HEADER ═══════════════════════ -->
+<header class="fixed top-0 w-full z-50 bg-[#1d1f27]/95 backdrop-blur-md border-b border-white/5 flex justify-between items-center px-4 py-3">
+  <div class="flex items-center gap-2">
+    <span class="font-black uppercase tracking-tight text-[11px] text-[#f2ca50]">HWA Exclusive</span>
+  </div>
+  <div class="flex bg-surface-container-lowest rounded p-1 border border-white/5">
+    <button class="px-3 py-0.5 text-[10px] font-black bg-primary text-on-primary rounded-sm uppercase tracking-wider">USD</button>
+    <button class="px-3 py-0.5 text-[10px] font-black text-outline hover:text-on-surface uppercase tracking-wider">Chips</button>
+  </div>
+  <div class="flex items-center gap-3">
+    <div class="flex flex-col items-end">
+      <span class="text-[9px] font-bold text-outline uppercase tracking-tighter">Chamuyo</span>
+      <span class="text-primary font-black text-[12px] tracking-tight" id="balance">$25,400.00</span>
+    </div>
+    <div class="w-8 h-8 rounded bg-surface-container-highest border border-primary/20 flex items-center justify-center">
+      <span class="material-symbols-outlined text-[#f2ca50] text-lg">person</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════ MAIN ═══════════════════════ -->
+<main class="pt-16 pb-24 min-h-screen flex flex-col items-center overflow-x-hidden">
+
+  <!-- Rueda -->
+  <div class="relative w-full max-w-[85vw] sm:max-w-[400px] flex items-center justify-center my-2 wheel-container">
+    <div class="relative w-[92%] h-0 pb-[92%] flex items-center justify-center">
+      <div class="absolute inset-0 w-full h-full rounded-full flex items-center justify-center bg-black overflow-hidden">
+        <canvas class="w-full h-full rounded-full" id="roulette-canvas" style="transform: scale(1.02);"></canvas>
+      </div>
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[24%] h-[24%] rounded-full bg-gradient-to-br from-[#f2ca50] via-[#d4af37] to-[#8b6b00] border-4 border-[#3c2f00] shadow-[0_10px_20px_rgba(0,0,0,0.8)] z-20 flex items-center justify-center">
+        <div class="w-[85%] h-[85%] rounded-full bg-[#1d1f27] flex items-center justify-center shadow-inner">
+          <span class="text-primary font-black text-xl tracking-tighter" id="winning-display">?</span>
+        </div>
+      </div>
+    </div>
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 z-30 translate-y-[-2px]">
+      <div class="w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[16px] border-t-primary drop-shadow-[0_4px_8px_rgba(242,202,80,0.6)]"></div>
+    </div>
+  </div>
+
+  <!-- Fichas -->
+  <div class="w-full flex justify-center items-center gap-1.5 mb-3 px-4">
+    <div class="chip coin w-10 h-10 rounded-full flex items-center justify-center text-[10px] font-black cursor-pointer transition-all" onclick="selectChip(this)"><span class="text-blue-600 drop-shadow-sm">10</span></div>
+    <div class="chip coin w-10 h-10 rounded-full flex items-center justify-center text-[10px] font-black cursor-pointer transition-all" onclick="selectChip(this)"><span class="text-purple-600 drop-shadow-sm">50</span></div>
+    <div class="chip coin w-10 h-10 rounded-full chip-active flex items-center justify-center text-[10px] font-black cursor-pointer transition-all" onclick="selectChip(this)"><span class="text-black drop-shadow-sm">100</span></div>
+    <div class="chip coin w-10 h-10 rounded-full flex items-center justify-center text-[10px] font-black cursor-pointer transition-all" onclick="selectChip(this)"><span class="text-green-700 drop-shadow-sm">250</span></div>
+    <div class="chip coin w-10 h-10 rounded-full flex items-center justify-center text-[10px] font-black cursor-pointer transition-all" onclick="selectChip(this)"><span class="text-red-700 drop-shadow-sm">500</span></div>
+    <div class="chip coin w-10 h-10 rounded-full flex items-center justify-center text-[10px] font-black cursor-pointer transition-all" onclick="selectChip(this)"><span class="text-slate-800 drop-shadow-sm">1K</span></div>
+    <div class="chip coin w-10 h-10 rounded-full flex items-center justify-center text-[10px] font-black cursor-pointer transition-all" onclick="selectChip(this)"><span class="text-amber-900 drop-shadow-sm">10K</span></div>
+  </div>
+
+  <!-- Acciones -->
+  <div class="w-full px-4 mb-3 flex gap-2 justify-center">
+    <button class="flex-1 py-2 bg-surface-container-highest text-on-surface text-[10px] font-black uppercase rounded border border-white/10 hover:bg-surface-bright transition-colors">BORRAR</button>
+    <button class="flex-1 py-2 bg-surface-container-highest text-on-surface text-[10px] font-black uppercase rounded border border-white/10 hover:bg-surface-bright transition-colors">LIMPIAR</button>
+    <button class="flex-1 py-2 bg-surface-container-highest text-on-surface text-[10px] font-black uppercase rounded border border-white/10 hover:bg-surface-bright transition-colors">DOBLAR</button>
+    <button class="flex-1 py-2 bg-surface-container-highest text-on-surface text-[10px] font-black uppercase rounded border border-white/10 hover:bg-surface-bright transition-colors">REPETIR</button>
+    <button class="flex-1 py-2 bg-red-600 text-white text-[10px] font-black uppercase rounded shadow-lg shadow-red-900/40 hover:bg-red-500 transition-all active:scale-95" id="spin-button">GIRAR</button>
+  </div>
+
+  <!-- Paño de apuestas -->
+  <div class="w-full flex flex-col items-center">
+    <div class="w-full bg-[#085230] shadow-[0_15px_40px_rgba(0,0,0,0.6)] border-y border-[#d4af37] overflow-hidden mb-4">
+      <div class="betting-grid w-full">
+        <div class="row-span-3 bet-cell bg-[#085230] text-white flex items-center justify-center text-sm">0</div>
+        <div class="bet-cell bg-error-container">3</div>
+        <div class="bet-cell bg-[#085230]">6</div>
+        <div class="bet-cell bg-error-container">9</div>
+        <div class="bet-cell bg-error-container">12</div>
+        <div class="bet-cell bg-[#085230]">15</div>
+        <div class="bet-cell bg-error-container">18</div>
+        <div class="bet-cell bg-error-container">21</div>
+        <div class="bet-cell bg-[#085230]">24</div>
+        <div class="bet-cell bg-error-container">27</div>
+        <div class="bet-cell bg-error-container">30</div>
+        <div class="bet-cell bg-[#085230]">33</div>
+        <div class="bet-cell bg-error-container">36</div>
+        <div class="bet-cell bg-[#085230]"><span class="col-label">3 Col.</span></div>
+        <div class="bet-cell bg-[#085230]">2</div>
+        <div class="bet-cell bg-error-container">5</div>
+        <div class="bet-cell bg-[#085230]">8</div>
+        <div class="bet-cell bg-[#085230]">11</div>
+        <div class="bet-cell bg-error-container">14</div>
+        <div class="bet-cell bg-[#085230]">17</div>
+        <div class="bet-cell bg-[#085230]">20</div>
+        <div class="bet-cell bg-error-container">23</div>
+        <div class="bet-cell bg-[#085230]">26</div>
+        <div class="bet-cell bg-[#085230]">29</div>
+        <div class="bet-cell bg-error-container">32</div>
+        <div class="bet-cell bg-[#085230]">35</div>
+        <div class="bet-cell bg-[#085230]"><span class="col-label">2 Col.</span></div>
+        <div class="bet-cell bg-error-container">1</div>
+        <div class="bet-cell bg-[#085230]">4</div>
+        <div class="bet-cell bg-error-container">7</div>
+        <div class="bet-cell bg-[#085230]">10</div>
+        <div class="bet-cell bg-[#085230]">13</div>
+        <div class="bet-cell bg-error-container">16</div>
+        <div class="bet-cell bg-error-container">19</div>
+        <div class="bet-cell bg-[#085230]">22</div>
+        <div class="bet-cell bg-error-container">25</div>
+        <div class="bet-cell bg-[#085230]">28</div>
+        <div class="bet-cell bg-[#085230]">31</div>
+        <div class="bet-cell bg-error-container">34</div>
+        <div class="bet-cell bg-[#085230]"><span class="col-label">1 Col.</span></div>
+        <div class="bet-cell bg-[#085230]"></div>
+        <div class="col-span-4 bet-cell">1a Docena</div>
+        <div class="col-span-4 bet-cell">2a Docena</div>
+        <div class="col-span-4 bet-cell">3a Docena</div>
+        <div class="bet-cell bg-[#085230]"></div>
+        <div class="bet-cell bg-[#085230]"></div>
+        <div class="col-span-2 bet-cell">1-18</div>
+        <div class="col-span-2 bet-cell">PAR</div>
+        <div class="col-span-2 bet-cell"><div class="w-6 h-6 bg-error-container border border-white/20 flat-diamond"></div></div>
+        <div class="col-span-2 bet-cell"><div class="w-6 h-6 bg-black border border-white/20 flat-diamond"></div></div>
+        <div class="col-span-2 bet-cell">IMPAR</div>
+        <div class="col-span-2 bet-cell">19-36</div>
+      </div>
+    </div>
+
+    <!-- Historial -->
+    <div class="w-full flex flex-col gap-2 mb-4">
+      <div class="w-full bg-surface-container-lowest py-2 px-4 overflow-x-auto no-scrollbar border-y border-white/5">
+        <div class="flex items-center gap-2 min-w-max" id="history-container">
+          <div class="w-8 h-8 rounded bg-[#085230] flex items-center justify-center text-[10px] font-black border border-white/10">0</div>
+          <div class="w-8 h-8 rounded bg-error-container flex items-center justify-center text-[10px] font-black border border-white/10">32</div>
+          <div class="w-8 h-8 rounded bg-black flex items-center justify-center text-[10px] font-black border border-white/10">15</div>
+          <div class="w-8 h-8 rounded bg-error-container flex items-center justify-center text-[10px] font-black border border-white/10">19</div>
+          <div class="w-8 h-8 rounded bg-black flex items-center justify-center text-[10px] font-black border border-white/10">4</div>
+          <div class="w-8 h-8 rounded bg-error-container flex items-center justify-center text-[10px] font-black border border-white/10">21</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════════════ NAV ═══════════════════════ -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center bg-[#10131a] shadow-[0_-8px_30px_rgba(0,0,0,0.6)] border-t border-white/5 z-50 h-16" style="padding-bottom: env(safe-area-inset-bottom);">
+  <a class="flex flex-col items-center justify-center text-gray-500 p-3 hover:bg-white/5 transition-colors" href="#"><span class="material-symbols-outlined text-xl">history</span></a>
+  <a class="flex flex-col items-center justify-center bg-[#f2ca50]/10 text-[#f2ca50] border-t-2 border-[#f2ca50] p-3 h-full" href="#"><span class="material-symbols-outlined text-xl">casino</span></a>
+  <a class="flex flex-col items-center justify-center text-gray-500 p-3 hover:bg-white/5 transition-colors" href="#"><span class="material-symbols-outlined text-xl">account_balance</span></a>
+  <a class="flex flex-col items-center justify-center text-gray-500 p-3 hover:bg-white/5 transition-colors" href="#"><span class="material-symbols-outlined text-xl">leaderboard</span></a>
+  <a class="flex flex-col items-center justify-center text-gray-500 p-3 hover:bg-white/5 transition-colors" href="#"><span class="material-symbols-outlined text-xl">settings</span></a>
+</nav>
+
+<div class="fixed inset-0 pointer-events-none z-[-1] opacity-20">
+  <div class="absolute top-1/4 -left-20 w-96 h-96 bg-primary blur-[120px] rounded-full"></div>
+  <div class="absolute bottom-1/4 -right-20 w-96 h-96 bg-error-container blur-[120px] rounded-full"></div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════ -->
+<script>
+// ── Ruleta ──────────────────────────────────────────────
+const numbers = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const canvas = document.getElementById('roulette-canvas');
+const ctx = canvas.getContext('2d');
+const spinBtn = document.getElementById('spin-button');
+const winningDisplay = document.getElementById('winning-display');
+const historyContainer = document.getElementById('history-container');
+let isSpinning = false, currentRotation = 0;
+
+function drawWheel() {
+  const size = 1000;
+  canvas.width = size; canvas.height = size;
+  const cx = size/2, cy = size/2, r = size/2-5;
+  const sliceAngle = (2*Math.PI)/numbers.length;
+  ctx.clearRect(0,0,size,size);
+  numbers.forEach((num,i) => {
+    const angle = i*sliceAngle;
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,angle,angle+sliceAngle); ctx.closePath();
+    if (num===0) ctx.fillStyle='#085230';
+    else if ([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].includes(num)) ctx.fillStyle='#930010';
+    else ctx.fillStyle='#000000';
+    ctx.fill(); ctx.strokeStyle='#d4af37'; ctx.lineWidth=1; ctx.stroke();
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(angle+sliceAngle/2);
+    ctx.textAlign='center'; ctx.fillStyle='white'; ctx.font='bold 36px Manrope';
+    ctx.rotate(Math.PI/2); ctx.fillText(num.toString(),0,-r+60); ctx.restore();
+  });
+}
+
+function spin(winningNumber) {
+  if (isSpinning) return;
+  isSpinning = true; spinBtn.disabled = true; spinBtn.classList.add('opacity-50');
+  winningDisplay.innerText = '?';
+  const index = numbers.indexOf(winningNumber);
+  const sliceAngle = 360/numbers.length;
+  const extraSpins = 5+Math.floor(Math.random()*5);
+  currentRotation += (extraSpins*360)+(360-(index*sliceAngle))-90;
+  canvas.style.transform = `rotate(${currentRotation}deg)`;
+  setTimeout(() => {
+    isSpinning = false; spinBtn.disabled = false; spinBtn.classList.remove('opacity-50');
+    winningDisplay.innerText = winningNumber; addToHistory(winningNumber);
+  }, 6000);
+}
+
+function addToHistory(num) {
+  const item = document.createElement('div');
+  let bg = 'background:#000';
+  if (num===0) bg = 'background:#085230';
+  else if ([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].includes(num)) bg='background:#93000a';
+  item.style.cssText = `width:32px;height:32px;border-radius:4px;${bg};border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;flex-shrink:0;color:white;`;
+  item.innerText = num;
+  historyContainer.prepend(item);
+}
+
+function selectChip(el) {
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('chip-active'));
+  el.classList.add('chip-active');
+}
+
+spinBtn.addEventListener('click', () => {
+  spin(numbers[Math.floor(Math.random()*numbers.length)]);
+});
+
+drawWheel();
+
+// ── PWA Install Logic ────────────────────────────────────
+let deferredPrompt = null;
+const installBar = document.getElementById('pwa-install-bar');
+const btnInstalar = document.getElementById('btn-instalar');
+const btnCerrarPwa = document.getElementById('btn-cerrar-pwa');
+const iosTip = document.getElementById('ios-tip');
+const btnCerrarIos = document.getElementById('btn-cerrar-ios');
+
+// Detectar si ya está instalada (standalone)
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+const isAndroid = /android/i.test(navigator.userAgent);
+
+if (!isStandalone) {
+  if (isIOS) {
+    // En iOS mostrar instrucciones manuales después de 2s
+    setTimeout(() => { iosTip.style.display = 'block'; }, 2000);
+  }
+  // En Android/Chrome, esperar el evento beforeinstallprompt
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    setTimeout(() => { installBar.style.display = 'block'; }, 1500);
+  });
+}
+
+btnInstalar && btnInstalar.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBar.style.display = 'none';
+});
+
+btnCerrarPwa && btnCerrarPwa.addEventListener('click', () => { installBar.style.display = 'none'; });
+btnCerrarIos && btnCerrarIos.addEventListener('click', () => { iosTip.style.display = 'none'; });
+
+// Ocultar si el usuario instala
+window.addEventListener('appinstalled', () => {
+  installBar.style.display = 'none';
+  iosTip.style.display = 'none';
+});
+
+// ── Service Worker ───────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').then(reg => {
+      console.log('[PWA] SW registrado:', reg.scope);
+    }).catch(err => {
+      console.warn('[PWA] SW error:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
